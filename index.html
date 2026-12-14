@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Sorsiri Agent Console — Muhammed Hammad S</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%23171717%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2758%27 font-family=%27sans-serif%27 font-weight=%27bold%27 fill=%27white%27 text-anchor=%27middle%27%3ES%3C/text%3E%3C/svg%3E">
+<meta name="description" content="A modern AI-powered chat interface built on AG-UI event patterns: streaming, shared state, generative UI and human-in-the-loop approval.">
+<style>
+:root{
+  --bg:#0a0a0a; --bg2:#111111; --panel:#171717; --panel2:#212121; --line:#2e2e2e;
+  --text:#f5f5f5; --muted:#a3a3a3; --faint:#737373;
+  --accent:#10a37f; --accent2:#19c37d; --primary:#ffffff; --on-primary:#0a0a0a;
+  --amber:#e0a63c; --green:#2fb573; --red:#e5534b;
+  --user:#2f2f2f; --agent:#171717; --code:#0d0d0d;
+  --radius:16px; --shadow:0 18px 50px rgba(0,0,0,.45);
+  --font:16px;
+}
+body.light{
+  --bg:#f7f7f7; --bg2:#efefef; --panel:#ffffff; --panel2:#f0f0f0; --line:#e5e5e5;
+  --text:#171717; --muted:#5c5c5c; --faint:#8a8a8a;
+  --accent:#0d8a6a; --accent2:#0b7559; --primary:#171717; --on-primary:#ffffff;
+  --amber:#b97a12; --green:#178a4c; --red:#d64545;
+  --user:#ececec; --agent:#ffffff; --code:#171717; --shadow:0 18px 50px rgba(0,0,0,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:var(--font);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}::-webkit-scrollbar-track{background:transparent}
+
+#app{display:grid;grid-template-columns:280px 1fr 340px;height:100dvh}
+/* ---------- sidebar ---------- */
+#side{background:linear-gradient(180deg,var(--bg2),var(--bg));border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{display:flex;align-items:center;gap:11px;padding:18px 16px 12px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--primary);display:grid;place-items:center;font-weight:900;color:var(--on-primary);font-size:19px}
+.brand b{font-size:16.5px;letter-spacing:.2px;display:block}
+.brand span{font-size:12px;color:var(--muted)}
+#newChat{margin:6px 14px 10px;background:var(--primary);color:var(--on-primary);font-weight:700;padding:11px;border-radius:12px;transition:.15s}
+#newChat:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.searchBox{margin:0 14px 10px;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:8px 11px}
+.searchBox input{flex:1;background:none;border:none;color:var(--text);font:inherit;font-size:14px;min-width:0}
+.searchBox input:focus{outline:none}
+#threads{flex:1;overflow-y:auto;padding:2px 10px 10px;min-height:0}
+.thread{width:100%;text-align:left;padding:10px 11px;border-radius:12px;display:flex;gap:8px;align-items:flex-start;margin-bottom:3px;border:1px solid transparent}
+.thread:hover{background:var(--panel)}
+.thread.active{background:var(--panel2);border-color:var(--line)}
+.thread .tt{flex:1;min-width:0}
+.thread .tt b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thread .tt span{font-size:12px;color:var(--faint)}
+.thread .del{opacity:0;color:var(--faint);padding:2px 5px;border-radius:7px}
+.thread:hover .del,.thread:focus-within .del{opacity:1}
+.thread .del:hover{color:var(--red);background:rgba(229,83,75,.12)}
+.sideFoot{padding:12px 14px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.chipBtn{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:7px 12px;font-size:13px;color:var(--muted)}
+.chipBtn:hover{color:var(--text);border-color:var(--accent)}
+/* ---------- main ---------- */
+#main{display:flex;flex-direction:column;min-width:0;min-height:0}
+header.top{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(8px)}
+#menuBtn{display:none;font-size:20px;padding:4px 8px}
+header.top .ttl{flex:1;min-width:0}
+header.top .ttl b{font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top .ttl span{font-size:12.5px;color:var(--muted)}
+.statusDot{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(47,181,115,.18);flex:none}
+.statusDot.busy{background:var(--amber);box-shadow:0 0 0 4px rgba(224,166,60,.2);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.35)}}
+.topBtn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;font-size:13.5px;color:var(--muted)}
+.topBtn:hover{color:var(--text);border-color:var(--accent)}
+#msgs{flex:1;overflow-y:auto;padding:26px 18px 14px;scroll-behavior:smooth}
+.wrap{max-width:800px;margin:0 auto}
+.hero{text-align:center;padding:6vh 10px 26px}
+.hero .logo{width:62px;height:62px;font-size:30px;border-radius:18px;margin:0 auto 16px}
+.hero h1{font-size:clamp(26px,4.4vw,38px);letter-spacing:-.5px}
+.hero h1 em{font-style:normal;color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:3px;text-underline-offset:6px}
+.hero p{color:var(--muted);margin:10px auto 0;max-width:560px;line-height:1.55}
+.sugs{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:11px;margin-top:26px;text-align:left}
+.sug{border:1px solid var(--line);background:var(--panel);border-radius:15px;padding:15px;transition:.15s}
+.sug:hover{border-color:var(--accent);transform:translateY(-2px)}
+.sug .ic{font-size:20px}
+.sug b{display:block;margin:7px 0 3px;font-size:14.5px}
+.sug span{font-size:13px;color:var(--muted);line-height:1.45}
+.msg{display:flex;gap:12px;margin:0 auto 20px;max-width:800px;animation:rise .25s ease}
+@keyframes rise{from{opacity:0;transform:translateY(7px)}}
+.avatar{width:34px;height:34px;border-radius:11px;flex:none;display:grid;place-items:center;font-weight:800;font-size:14px}
+.msg.agent .avatar{background:var(--primary);color:var(--on-primary)}
+.msg.user{flex-direction:row-reverse}
+.msg.user .avatar{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.bubble{max-width:min(680px,86%);border:1px solid var(--line);border-radius:17px;padding:13px 16px;line-height:1.62;overflow-wrap:anywhere}
+.msg.agent .bubble{background:var(--agent);border-top-left-radius:6px}
+.msg.user .bubble{background:var(--user);border-top-right-radius:6px}
+.bubble p{margin:0 0 9px}.bubble p:last-child{margin-bottom:0}
+.bubble ul,.bubble ol{margin:4px 0 10px 20px}.bubble li{margin:3px 0}
+.bubble h3{margin:12px 0 6px;font-size:16px}
+.bubble code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;background:rgba(128,128,128,.16);padding:1px 6px;border-radius:6px}
+.codeBlk{position:relative;background:var(--code);color:#e5e5e5;border-radius:12px;margin:10px 0;overflow:hidden}
+.codeBlk pre{overflow-x:auto;padding:14px 15px;font:13px/1.6 ui-monospace,Consolas,monospace}
+.codeBlk .lang{position:absolute;top:0;right:0;display:flex;gap:6px;align-items:center;padding:6px 8px;font-size:11.5px;color:#a3a3a3}
+.codeBlk .copyCode{border:1px solid #404040;border-radius:7px;padding:3px 9px;color:#e5e5e5;font-size:12px;background:#262626}
+.caret{display:inline-block;width:8px;height:16px;background:var(--accent2);vertical-align:-2px;margin-left:2px;animation:blink .8s steps(1) infinite;border-radius:2px}
+@keyframes blink{50%{opacity:0}}
+.think{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14px}
+.dots{display:flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--accent2);animation:bounce 1.1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
+.steps{margin:2px 0 10px;border-left:2px solid var(--line);padding-left:13px}
+.step{font-size:13.5px;color:var(--muted);padding:3px 0;display:flex;gap:8px;align-items:center}
+.step .ok{color:var(--green);font-weight:800}
+.step .spin{width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--accent2);border-radius:50%;animation:rot .7s linear infinite;flex:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+.acts{display:flex;gap:4px;margin-top:9px;flex-wrap:wrap}
+.acts button{font-size:12.5px;color:var(--faint);padding:5px 9px;border-radius:8px;border:1px solid transparent}
+.acts button:hover{color:var(--text);background:var(--panel2);border-color:var(--line)}
+.acts button.on{color:var(--amber);border-color:var(--amber)}
+/* generative cards */
+.card{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));border-radius:15px;padding:15px;margin:11px 0;box-shadow:var(--shadow)}
+.card .ch{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.card .ch b{font-size:14.5px;flex:1}
+.tag{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--accent2);border:1px solid rgba(128,128,128,.45);padding:3px 8px;border-radius:99px}
+.wx{display:flex;gap:16px;align-items:center}
+.wx .big{font-size:44px;font-weight:800}
+.wx small{color:var(--muted);display:block;line-height:1.5}
+.bars{display:flex;align-items:flex-end;gap:9px;height:118px;padding-top:8px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bar i{display:block;width:100%;max-width:44px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#a3a3a3,#525252);transition:height .7s cubic-bezier(.2,.9,.3,1.2)}
+.bar span{font-size:11.5px;color:var(--muted)}
+.bar b{font-size:12.5px}
+.hitl{border-color:rgba(224,166,60,.55)}
+.hitl .draft{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:12px 14px;font-size:14px;line-height:1.6;white-space:pre-wrap}
+.hitlBtns{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+.btn{padding:9px 16px;border-radius:11px;font-weight:700;font-size:14px;border:1px solid var(--line);background:var(--panel)}
+.btn.primary{background:var(--primary);color:var(--on-primary);border:none}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.errCard{border-color:rgba(229,83,75,.55)}
+/* composer */
+#composer{padding:10px 18px calc(14px + env(safe-area-inset-bottom))}
+.compWrap{max-width:800px;margin:0 auto}
+#attachBar{display:none;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+#attachBar.show{display:flex}
+.att{display:flex;gap:7px;align-items:center;background:var(--panel2);border:1px solid var(--line);padding:6px 10px;border-radius:99px;font-size:13px}
+.comp{display:flex;align-items:flex-end;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:19px;padding:9px;box-shadow:var(--shadow);transition:.15s}
+.comp:focus-within{border-color:var(--accent)}
+.comp textarea{flex:1;background:none;border:none;resize:none;color:var(--text);font:inherit;line-height:1.5;max-height:170px;padding:7px 6px;min-width:0}
+.comp textarea:focus{outline:none}
+.iconBtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px;color:var(--muted);flex:none}
+.iconBtn:hover{background:var(--panel2);color:var(--text)}
+#sendBtn{background:var(--primary);color:var(--on-primary);font-size:17px}
+#sendBtn:disabled{opacity:.4}
+#stopBtn{display:none;background:var(--red);color:#fff;font-size:14px;font-weight:800}
+.hint{text-align:center;color:var(--faint);font-size:12px;margin-top:9px}
+kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:11px ui-monospace,monospace}
+/* right rail: shared state + events */
+#rail{border-left:1px solid var(--line);background:var(--bg2);display:flex;flex-direction:column;min-height:0}
+.railTabs{display:flex;gap:6px;padding:13px 13px 0}
+.railTabs button{flex:1;padding:9px;border-radius:11px 11px 0 0;border:1px solid var(--line);border-bottom:none;background:transparent;color:var(--muted);font-weight:700;font-size:13.5px}
+.railTabs button.active{background:var(--panel);color:var(--text)}
+.railBody{flex:1;overflow-y:auto;background:var(--panel);border-top:1px solid var(--line);padding:15px;min-height:0}
+.railBody h3{font-size:14px;margin-bottom:4px}
+.railBody .sub{font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:13px}
+.prog{height:9px;background:var(--bg2);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .6s}
+.task{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px;animation:rise .3s}
+.task input{width:18px;height:18px;accent-color:var(--accent);margin-top:1px;flex:none;cursor:pointer}
+.task .tx{flex:1;min-width:0}
+.task b{font-size:14px;display:block}
+.task.done b{text-decoration:line-through;color:var(--faint)}
+.task span{font-size:12.5px;color:var(--muted)}
+.task .who{font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;border-radius:99px;flex:none}
+.who.agent{background:rgba(128,128,128,.18);color:var(--accent2)}
+.who.you{background:rgba(47,181,115,.2);color:var(--green)}
+.addTask{display:flex;gap:8px;margin-top:11px}
+.addTask input{flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;color:var(--text);font:inherit;font-size:14px;min-width:0}
+.stateJson{background:var(--code);color:#d4d4d4;border-radius:12px;padding:12px;font:11.5px/1.65 ui-monospace,monospace;overflow-x:auto;white-space:pre;margin-top:13px}
+.ev{font:11.5px/1.55 ui-monospace,monospace;border-bottom:1px dashed var(--line);padding:7px 1px;word-break:break-word}
+.ev b{color:var(--amber)}
+.ev .t{color:var(--faint)}
+.empty{color:var(--faint);font-size:13.5px;text-align:center;padding:26px 8px;line-height:1.6}
+/* modal + toast */
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(4px);display:none;place-items:center;z-index:50;padding:18px}
+#overlay.show{display:grid}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:19px;max-width:520px;width:100%;max-height:86dvh;overflow-y:auto;padding:24px;box-shadow:var(--shadow)}
+.modal h2{font-size:19px;margin-bottom:13px}
+.modal .row{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px;color:var(--muted)}
+.modal .row:last-child{border:none}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:#262626;color:#f5f5f5;border:1px solid var(--accent);padding:11px 18px;border-radius:99px;font-size:14px;z-index:60;transition:.3s;box-shadow:var(--shadow);max-width:92vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+#scrim{display:none}
+@media(max-width:1180px){#app{grid-template-columns:260px 1fr}#rail{position:fixed;right:0;top:0;bottom:0;width:min(360px,92vw);z-index:40;transform:translateX(105%);transition:.28s;box-shadow:var(--shadow)}#rail.open{transform:none}}
+@media(max-width:760px){
+  #app{grid-template-columns:1fr}
+  #side{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);z-index:40;transform:translateX(-105%);transition:.28s;box-shadow:var(--shadow)}
+  #side.open{transform:none}
+  #menuBtn{display:block}
+  #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:35;opacity:0;pointer-events:none;transition:.25s}
+  #scrim.show{opacity:1;pointer-events:auto}
+  .bubble{max-width:88%}
+  .topBtn .lbl{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side" aria-label="Conversations">
+    <div class="brand"><div class="logo" aria-hidden="true">S</div><div><b>Sorsiri Agent</b><span>Console · AG-UI demo</span></div></div>
+    <button id="newChat">＋ New chat</button>
+    <label class="searchBox">🔍<input id="search" type="search" placeholder="Search chats…" aria-label="Search chats"></label>
+    <nav id="threads" aria-label="Chat history"></nav>
+    <div class="sideFoot">
+      <button class="chipBtn" id="themeBtn">🌙 Theme</button>
+      <button class="chipBtn" id="fontBtn">A＋ Text</button>
+      <button class="chipBtn" id="keysBtn">⌨ Shortcuts</button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <header class="top">
+      <button id="menuBtn" aria-label="Open conversations">☰</button>
+      <div class="statusDot" id="statusDot" aria-hidden="true"></div>
+      <div class="ttl"><b id="chatTitle">New conversation</b><span id="chatSub">Agent ready · shared state synced</span></div>
+      <button class="topBtn" id="exportBtn" title="Export chat as Markdown">⬇ <span class="lbl">Export</span></button>
+      <button class="topBtn" id="railBtn" title="Toggle shared state panel">🧩 <span class="lbl">State</span></button>
+    </header>
+    <div id="msgs" role="log" aria-live="polite" aria-label="Messages"><div class="wrap" id="msgWrap"></div></div>
+    <div id="composer">
+      <div class="compWrap">
+        <div id="attachBar"></div>
+        <div class="comp">
+          <button class="iconBtn" id="attachBtn" title="Attach a text file" aria-label="Attach file">📎</button>
+          <input type="file" id="fileInput" accept=".txt,.md,.json,.csv,.js,.py,.html,.css" hidden>
+          <textarea id="input" rows="1" placeholder="Message the agent… try “Plan my product launch”" aria-label="Message"></textarea>
+          <button class="iconBtn" id="micBtn" title="Voice input" aria-label="Voice input">🎙</button>
+          <button class="iconBtn" id="stopBtn" title="Stop generating" aria-label="Stop generating">■</button>
+          <button class="iconBtn" id="sendBtn" title="Send (Enter)" aria-label="Send">➤</button>
+        </div>
+        <p class="hint"><kbd>Enter</kbd> send · <kbd>Shift+Enter</kbd> new line · <kbd>Ctrl+K</kbd> new chat · <kbd>?</kbd> shortcuts · <span id="modeHint">Local demo mode — run the Python backend for the live agent</span></p>
+      </div>
+    </div>
+  </main>
+
+  <aside id="rail" aria-label="Shared state and event inspector">
+    <div class="railTabs" role="tablist">
+      <button id="tabState" class="active" role="tab">🧩 Shared state</button>
+      <button id="tabEvents" role="tab">📡 AG-UI events</button>
+    </div>
+    <div class="railBody" id="railState">
+      <h3>Plan board</h3>
+      <p class="sub">One state object, two editors. The agent patches it with <b>STATE_DELTA</b> events; you edit it directly — both sides always see the same truth.</p>
+      <div id="progWrap"></div>
+      <div id="taskList"></div>
+      <form class="addTask" id="addTaskForm">
+        <input id="newTask" placeholder="Add a task yourself…" aria-label="New task" maxlength="90">
+        <button class="btn primary" type="submit">Add</button>
+      </form>
+      <div class="stateJson" id="stateJson" aria-label="Raw shared state JSON"></div>
+    </div>
+    <div class="railBody" id="railEvents" hidden>
+      <h3>Event inspector</h3>
+      <p class="sub">Every AG-UI event this UI consumes, live. Swap the mock transport for an SSE endpoint and nothing else changes.</p>
+      <button class="btn" id="clearEvents" style="margin-bottom:10px">Clear log</button>
+      <div id="eventLog"><p class="empty">No events yet.<br>Send a message to start a run.</p></div>
+    </div>
+  </aside>
+</div>
+<div id="scrim"></div>
+<div id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal" id="modalBox"></div></div>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+/* ============================================================
+   Sorsiri Agent Console — Muhammed Hammad S
+   ------------------------------------------------------------
+   A small AG-UI-style chat UI. The important idea:
+
+     UI  -- RunAgentInput {threadId, messages, state, tools} -->  Agent
+     UI  <-- stream of typed events (SSE in production)       --  Agent
+
+   Served by backend/agent.py, runs go to a real Pydantic AI
+   agent over AG-UI (POST /agent, SSE events back). Opened as a
+   plain file, the same UI falls back to a local mock agent so
+   the demo still works with no server and no API key. Both
+   emit the same event shapes; the renderer does not change.
+   ============================================================ */
+
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------------- tiny markdown renderer ----------------
+   Supports headings, bold, italic, inline code, lists and
+   fenced code blocks. Deliberately small — a real project
+   would use marked + DOMPurify; I kept zero dependencies so
+   the file runs anywhere. Everything is escaped first.     */
+function md(src){
+  const blocks = [];
+  src = src.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    blocks.push(`<div class="codeBlk"><div class="lang">${esc(lang||"code")}<button class="copyCode" type="button">Copy</button></div><pre>${esc(code.replace(/\n$/,""))}</pre></div>`);
+    return "\u0001" + (blocks.length - 1) + "\u0001";
+  });
+  const inline = t => esc(t)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  let html = "", list = null;
+  for (const line of src.split("\n")){
+    const li = line.match(/^\s*(?:[-*]|\d+\.)\s+(.*)/);
+    if (li){
+      const type = /^\s*\d+\./.test(line) ? "ol" : "ul";
+      if (list !== type){ if (list) html += `</${list}>`; html += `<${type}>`; list = type; }
+      html += `<li>${inline(li[1])}</li>`; continue;
+    }
+    if (list){ html += `</${list}>`; list = null; }
+    if (/^#{1,3}\s/.test(line)) html += `<h3>${inline(line.replace(/^#{1,3}\s/, ""))}</h3>`;
+    else if (line.trim()) html += `<p>${inline(line)}</p>`;
+  }
+  if (list) html += `</${list}>`;
+  return html.replace(/\u0001(\d+)\u0001/g, (_, i) => blocks[+i]);
+}
+
+/* ---------------- app state ----------------
+   `shared` is the AG-UI shared-state object: sent to the
+   agent with every run, patched by STATE_DELTA events, and
+   editable by the user in the right-hand panel.            */
+const store = {
+  threads: JSON.parse(localStorage.getItem("sac.threads") || "[]"),
+  activeId: null,
+  shared: { planTitle: "My plan", tasks: [] },
+  busy: false, abort: false, attachment: null,
+};
+const save = () => localStorage.setItem("sac.threads", JSON.stringify(store.threads.slice(0, 30)));
+const active = () => store.threads.find(t => t.id === store.activeId);
+
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ---------------- AG-UI event log (inspector) ---------------- */
+function logEvent(ev){
+  const log = $("#eventLog");
+  log.querySelector(".empty")?.remove();
+  const {type, ...rest} = ev;
+  const detail = JSON.stringify(rest);
+  const row = document.createElement("div");
+  row.className = "ev";
+  row.innerHTML = `<span class="t">${new Date().toLocaleTimeString()}</span> <b>${esc(type)}</b> ${esc(detail.length > 110 ? detail.slice(0,110) + "…" : detail)}`;
+  log.prepend(row);
+  while (log.children.length > 80) log.lastChild.remove();
+}
+
+/* ---------------- shared state panel ---------------- */
+function renderState(){
+  const {tasks} = store.shared;
+  const done = tasks.filter(t => t.done).length;
+  $("#progWrap").innerHTML = tasks.length
+    ? `<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted)"><span>${esc(store.shared.planTitle)}</span><span>${done}/${tasks.length} done</span></div>
+       <div class="prog"><i style="width:${Math.round(done/tasks.length*100)}%"></i></div>`
+    : "";
+  $("#taskList").innerHTML = tasks.length ? "" :
+    `<p class="empty">Nothing here yet.<br>Ask the agent to plan something —<br>watch this board fill up live.</p>`;
+  for (const t of tasks){
+    const el = document.createElement("div");
+    el.className = "task" + (t.done ? " done" : "");
+    el.innerHTML = `<input type="checkbox" ${t.done ? "checked" : ""} aria-label="Mark done">
+      <div class="tx"><b>${esc(t.title)}</b>${t.note ? `<span>${esc(t.note)}</span>` : ""}</div>
+      <span class="who ${t.by}">${t.by}</span>`;
+    el.querySelector("input").addEventListener("change", e => {
+      t.done = e.target.checked;           // user edits shared state directly
+      logEvent({type:"STATE_DELTA", source:"user", patch:[{op:"replace", path:`/tasks/${t.id}/done`, value:t.done}]});
+      renderState(); persistShared();
+    });
+    $("#taskList").appendChild(el);
+  }
+  $("#stateJson").textContent = JSON.stringify(store.shared, null, 2);
+}
+function persistShared(){
+  const th = active(); if (th){ th.shared = store.shared; save(); }
+}
+/* Apply a JSON-Patch-flavoured delta from the agent.
+   Only the ops this demo needs: add task / set title. */
+function applyDelta(patch){
+  for (const op of patch){
+    if (op.path === "/planTitle") store.shared.planTitle = op.value;
+    if (op.path === "/tasks/-") store.shared.tasks.push(op.value);
+  }
+  renderState(); persistShared();
+}
+
+/* ---------------- threads ---------------- */
+function newThread(){
+  const th = {id: uid(), title: "New conversation", msgs: [], shared: {planTitle:"My plan", tasks:[]}, ts: Date.now()};
+  store.threads.unshift(th); store.activeId = th.id;
+  store.shared = th.shared; save(); renderThreads(); renderMsgs(); renderState();
+  closeDrawers(); $("#input").focus();
+}
+function openThread(id){
+  const th = store.threads.find(t => t.id === id); if (!th) return;
+  store.activeId = id; store.shared = th.shared || {planTitle:"My plan", tasks:[]};
+  renderThreads(); renderMsgs(); renderState(); closeDrawers();
+}
+function renderThreads(){
+  const q = $("#search").value.trim().toLowerCase();
+  const list = store.threads.filter(t => !q || t.title.toLowerCase().includes(q));
+  $("#threads").innerHTML = list.length ? "" : `<p class="empty">No chats found.</p>`;
+  for (const th of list){
+    const b = document.createElement("button");
+    b.className = "thread" + (th.id === store.activeId ? " active" : "");
+    b.innerHTML = `<span class="tt"><b>${esc(th.title)}</b><span>${new Date(th.ts).toLocaleDateString()} · ${th.msgs.length} messages</span></span>
+                   <span class="del" title="Delete chat" aria-label="Delete chat">🗑</span>`;
+    b.addEventListener("click", () => openThread(th.id));
+    b.querySelector(".del").addEventListener("click", e => {
+      e.stopPropagation();
+      store.threads = store.threads.filter(t => t.id !== th.id); save();
+      if (store.activeId === th.id){ store.threads.length ? openThread(store.threads[0].id) : newThread(); }
+      else renderThreads();
+      toast("Chat deleted");
+    });
+    $("#threads").appendChild(b);
+  }
+  const th = active();
+  $("#chatTitle").textContent = th ? th.title : "New conversation";
+}
+
+/* ---------------- message rendering ---------------- */
+const SUGGESTIONS = [
+  ["🗂", "Plan something", "“Plan my product launch” — watch the shared board fill up", "Plan my product launch in the next two weeks"],
+  ["✉️", "Draft an email", "The agent pauses and asks for your approval first", "Draft an email to my team about Friday's demo"],
+  ["📊", "Show me data", "A chart rendered as generative UI, not plain text", "Show me weekly signups as a chart"],
+  ["🌤", "Check the weather", "A tool call rendered as a card", "What's the weather in Bengaluru today?"],
+];
+function renderMsgs(){
+  const th = active(), wrap = $("#msgWrap");
+  wrap.innerHTML = "";
+  if (!th || !th.msgs.length){
+    wrap.innerHTML = `<div class="hero">
+      <div class="logo" aria-hidden="true">S</div>
+      <h1>Hi, I'm your <em>agent</em>.</h1>
+      <p>I stream my replies, call tools, and keep a shared plan board with you — the panel on the right. Try one of these:</p>
+      <div class="sugs">${SUGGESTIONS.map((s,i)=>`<button class="sug" data-i="${i}"><span class="ic">${s[0]}</span><b>${s[1]}</b><span>${s[2]}</span></button>`).join("")}</div>
+    </div>`;
+    wrap.querySelectorAll(".sug").forEach(b => b.addEventListener("click", () => send(SUGGESTIONS[+b.dataset.i][3])));
+    return;
+  }
+  for (const m of th.msgs) wrap.appendChild(msgEl(m));
+  scrollDown(true);
+}
+function msgEl(m){
+  const el = document.createElement("div");
+  el.className = "msg " + m.role; el.dataset.id = m.id;
+  el.innerHTML = `<div class="avatar" aria-hidden="true">${m.role === "agent" ? "S" : "H"}</div>
+    <div class="bubble">${m.html || md(m.text)}<div class="acts"></div></div>`;
+  const acts = el.querySelector(".acts");
+  const add = (label, fn) => { const b = document.createElement("button"); b.textContent = label; b.addEventListener("click", () => fn(b)); acts.appendChild(b); return b; };
+  add("⧉ Copy", async b => { await navigator.clipboard.writeText(m.text); b.textContent = "✓ Copied"; setTimeout(()=>b.textContent="⧉ Copy", 1400); });
+  if (m.role === "agent"){
+    add("👍", b => { b.classList.toggle("on"); toast(b.classList.contains("on") ? "Thanks for the feedback" : "Feedback removed"); });
+    add("👎", b => { b.classList.toggle("on"); toast("Noted — I'll do better"); });
+    add("↻ Regenerate", () => { const th = active(); const prev = [...th.msgs].reverse().find(x => x.role === "user"); if (prev && !store.busy) runAgent(prev.text); });
+  } else {
+    add("✎ Edit", () => { $("#input").value = m.text; autoGrow(); $("#input").focus(); });
+  }
+  wireCards(el);
+  return el;
+}
+function scrollDown(instant){
+  const box = $("#msgs");
+  box.scrollTo({top: box.scrollHeight, behavior: instant ? "auto" : "smooth"});
+}
+/* Buttons inside generative cards (copy code, HITL, retry). */
+function wireCards(root){
+  root.querySelectorAll(".copyCode").forEach(b => b.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(b.closest(".codeBlk").querySelector("pre").textContent);
+    b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy", 1400);
+  }));
+  root.querySelectorAll("[data-retry]").forEach(b => b.addEventListener("click", () => { if (!store.busy) runAgent(b.dataset.retry); }));
+  root.querySelectorAll(".hitl").forEach(card => {
+    if (card.dataset.wired) return; card.dataset.wired = "1";
+    const decide = ok => {
+      card.querySelectorAll("button").forEach(x => x.disabled = true);
+      card.querySelector(".hitlStatus").textContent = ok ? "✓ Approved by you — sent." : "✕ Rejected by you — nothing was sent.";
+      logEvent({type:"TOOL_CALL_RESULT", tool:"send_email", result:{approved:ok}});
+      toast(ok ? "Email sent (demo)" : "Cancelled — nothing sent");
+    };
+    card.querySelector("[data-approve]")?.addEventListener("click", () => decide(true));
+    card.querySelector("[data-reject]")?.addEventListener("click", () => decide(false));
+    card.querySelector("[data-edit]")?.addEventListener("click", () => {
+      const d = card.querySelector(".draft");
+      const ta = document.createElement("textarea");
+      ta.value = d.textContent; ta.rows = 6;
+      ta.style.cssText = "width:100%;background:var(--bg2);color:var(--text);border:1px solid var(--accent);border-radius:11px;padding:12px;font:inherit";
+      d.replaceWith(ta); ta.focus();
+      ta.addEventListener("blur", () => { const nd = document.createElement("div"); nd.className = "draft"; nd.textContent = ta.value; ta.replaceWith(nd); toast("Draft updated — approve when ready"); });
+    });
+  });
+}
+</script>
+<script>
+/* ============================================================
+   MockAgent — stands in for a real AG-UI backend.
+   It receives a RunAgentInput and yields AG-UI events.
+   A production version POSTs the same input to an SSE
+   endpoint (backend/agent.py) and yields parsed events.
+   The keyword routing below is intentionally simple: the
+   point of the demo is the *interface contract*, not NLP.
+   ============================================================ */
+async function* mockRun(input, signal){
+  const text = input.messages.at(-1).content.toLowerCase();
+  const runId = uid(), msgId = uid();
+  yield {type:"RUN_STARTED", threadId: input.threadId, runId};
+  const step = async function*(label, ms){ yield {type:"STEP_STARTED", stepName: label}; await sleep(ms); yield {type:"STEP_FINISHED", stepName: label}; };
+  const say = async function*(full){
+    yield {type:"TEXT_MESSAGE_START", messageId: msgId, role:"assistant"};
+    for (const word of full.split(/(?<=\s)/)){
+      if (signal.aborted) return;
+      yield {type:"TEXT_MESSAGE_CONTENT", messageId: msgId, delta: word};
+      await sleep(14 + Math.random() * 26);
+    }
+    yield {type:"TEXT_MESSAGE_END", messageId: msgId};
+  };
+
+  if (/fail|error|break/.test(text)){
+    yield* step("Calling tool", 500);
+    yield {type:"RUN_ERROR", message:"Tool timed out after 5s (simulated).", code:"TOOL_TIMEOUT"};
+    return;
+  }
+
+  if (/plan|launch|trip|study|prepare|organise|organize/.test(text)){
+    const topic = /trip|travel/.test(text) ? "Trip plan" : /study|exam/.test(text) ? "Study plan" : "Product launch";
+    const tasks = topic === "Trip plan"
+      ? [["Book transport","Compare 2–3 options, pick by time not just price"],["Reserve stay","Near the centre, free cancellation"],["List must-see places","Max 3 per day — leave breathing room"],["Packing checklist","Documents, chargers, medicines"],["Share itinerary","Send it to everyone travelling"]]
+      : topic === "Study plan"
+      ? [["List topics by weightage","Start where marks are"],["Daily 2-hour blocks","Same time daily beats weekend cramming"],["Practice questions","One set per topic, timed"],["Revision notes","One page per topic, your own words"],["Mock test","Full paper, exam conditions"]]
+      : [["Freeze feature list","Anything new goes to v1.1"],["Landing page + waitlist","One clear promise, one button"],["Beta with 10 users","Watch them use it, don't explain"],["Fix top 3 complaints","Only the top 3 — ship on time"],["Launch post + demo video","90 seconds, real screen, no slides"]];
+    yield* step("Understanding your goal", 550);
+    yield* step("Breaking it into tasks", 650);
+    yield {type:"STATE_SNAPSHOT", snapshot:{planTitle: topic, tasks: []}};
+    for (const [title, note] of tasks){
+      if (signal.aborted) return;
+      await sleep(260);
+      yield {type:"STATE_DELTA", patch:[{op:"add", path:"/tasks/-", value:{id:uid(), title, note, done:false, by:"agent"}}]};
+    }
+    yield* say(`Done — I put a **${topic.toLowerCase()}** on our shared board (right panel). ${tasks.length} tasks, in the order I'd do them.\n\nTick them off as you finish, or add your own below the board. Because the board is *shared state*, I'll see your changes on my next run — try asking me "what's left?" after ticking a couple.`);
+  }
+  else if (/what'?s left|remaining|progress|status/.test(text)){
+    const left = input.state.tasks.filter(t => !t.done);
+    yield* step("Reading shared state", 400);
+    yield* say(left.length
+      ? `From our shared board: **${left.length} task${left.length>1?"s":""} left**.\n\n${left.map(t=>`- ${t.title}`).join("\n")}\n\nWant me to break the first one into smaller steps?`
+      : "Our board is clear — everything's ticked off. 🎉 Ask me to plan the next thing whenever you're ready.");
+  }
+  else if (/email|mail|send|message to/.test(text)){
+    yield* step("Drafting email", 700);
+    yield {type:"TOOL_CALL_START", toolCallId: uid(), toolCallName:"send_email"};
+    yield {type:"TOOL_CALL_ARGS", delta: JSON.stringify({to:"team@example.com", subject:"Friday demo — 4 PM"})};
+    yield {type:"TOOL_CALL_END"};
+    /* Human-in-the-loop: the run pauses here. In CopilotKit this is
+       renderAndWaitForResponse; the UI renders the draft and the
+       user's decision comes back as the tool result. */
+    yield {type:"CUSTOM", name:"hitl_approval", value:{
+      title:"Approve before I send",
+      draft:"Hi team,\n\nQuick reminder: our demo is this Friday at 4 PM. Please bring one thing that broke this week and how you fixed it — those are the most useful 5 minutes.\n\nSee you there,\nHammad"}};
+    yield* say("I drafted it but **didn't send anything**. Sending mail is exactly the kind of action an agent should pause on — review the draft above, edit it if you like, then approve or reject.");
+  }
+  else if (/weather|rain|temperature/.test(text)){
+    yield* step("Calling weather tool", 600);
+    yield {type:"TOOL_CALL_START", toolCallId: uid(), toolCallName:"get_weather"};
+    yield {type:"TOOL_CALL_ARGS", delta: JSON.stringify({city:"Bengaluru"})};
+    yield {type:"TOOL_CALL_END"};
+    yield {type:"TOOL_CALL_RESULT", toolCallName:"get_weather", result:{city:"Bengaluru", tempC:27, condition:"Partly cloudy", humidity:58, windKmh:14}};
+    yield* say("Here's Bengaluru right now. (Demo data — the card is rendered from the tool result, so a live API would drop straight in.)");
+  }
+  else if (/chart|data|signups|graph|stats|numbers/.test(text)){
+    yield* step("Querying analytics", 650);
+    yield {type:"TOOL_CALL_START", toolCallId: uid(), toolCallName:"weekly_signups"};
+    yield {type:"TOOL_CALL_ARGS", delta:"{}"};
+    yield {type:"TOOL_CALL_END"};
+    yield {type:"TOOL_CALL_RESULT", toolCallName:"weekly_signups", result:{labels:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], values:[42,58,51,73,96,64,47]}};
+    yield* say("Signups peak on **Friday (96)** — probably your demo-day posts. Weekends dip, which is normal for a dev tool. If you want, I can add this as a task on the board: *post one build-in-public update every Friday morning*.");
+  }
+  else if (/code|function|python|javascript|bug/.test(text)){
+    yield* step("Writing code", 500);
+    yield* say("Here's a small, honest example — a retry helper with backoff, the kind of thing every agent backend needs:\n\n```python\nimport asyncio\n\nasync def with_retry(fn, tries=3):\n    for attempt in range(tries):\n        try:\n            return await fn()\n        except Exception:\n            if attempt == tries - 1:\n                raise\n            await asyncio.sleep(2 ** attempt)  # 1s, 2s, 4s\n```\n\nThe key detail: it re-raises on the last attempt instead of swallowing the error, so failures stay visible.");
+  }
+  else if (/hello|hi\b|hey/.test(text)){
+    yield* say("Hello! 👋 I'm a demo agent, but the interface around me is the real thing: streaming text, tool calls rendered as cards, a shared plan board, and approval pauses before risky actions.\n\nTry **“Plan my product launch”** or **“Draft an email to my team”**.");
+  }
+  else {
+    yield* step("Thinking", 600);
+    yield* say(`Good question. In this demo my brain is a small mock, so I can't truly answer *“${input.messages.at(-1).content.slice(0,80)}”* — but notice what just happened around the text: a run started, steps streamed in, and this reply arrived word by word.\n\nThings I *can* do here:\n- **Plan** something → shared board updates live\n- **Draft an email** → I pause for your approval\n- **Weather / chart** → tool results as cards\n- **“What's left?”** → I read the shared state back`);
+  }
+  yield {type:"RUN_FINISHED", threadId: input.threadId, runId};
+}
+
+
+/* ---------------- backend transport (AG-UI over SSE) ----------------
+   When this page is served by backend/agent.py, runs POST the
+   RunAgentInput to /agent and stream AG-UI events back. Events are
+   normalised to the shapes the renderer already understands.
+   Opened as a file (or if the backend is unreachable), we fall back
+   to the local mock above so the demo never dead-ends.          */
+async function* backendRun(input, signal){
+  const ctrl = new AbortController();
+  const timer = setInterval(() => { if (signal.aborted) ctrl.abort(); }, 150);
+  let res;
+  try {
+    res = await fetch("/agent", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "Accept": "text/event-stream"},
+      body: JSON.stringify(input),
+      signal: ctrl.signal,
+    });
+  } catch (e) { clearInterval(timer); throw e; }
+  if (!res.ok || !res.body){ clearInterval(timer); throw new Error("backend " + res.status); }
+  const reader = res.body.getReader(), decoder = new TextDecoder();
+  let buf = "";
+  const toolNames = {};
+  try {
+    for (;;){
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, {stream: true});
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0){
+        const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+        for (const line of chunk.split("\n")){
+          if (!line.startsWith("data:")) continue;
+          let ev; try { ev = JSON.parse(line.slice(5).trim()); } catch { continue; }
+          if (ev.type === "TOOL_CALL_START") toolNames[ev.toolCallId] = ev.toolCallName;
+          if (ev.type === "TOOL_CALL_RESULT"){
+            ev.toolCallName = toolNames[ev.toolCallId] || ev.toolCallName;
+            try { ev.result = JSON.parse(ev.content); } catch { ev.result = ev.content; }
+            /* Shared-state tools also patch the board live. */
+            if (ev.toolCallName === "add_task" && ev.result?.title)
+              yield {type:"STATE_DELTA", patch:[{op:"add", path:"/tasks/-", value:ev.result}]};
+            if (ev.toolCallName === "set_plan_title" && ev.result?.planTitle)
+              yield {type:"STATE_SNAPSHOT", snapshot:{planTitle: ev.result.planTitle, tasks: []}};
+            if (ev.toolCallName === "draft_email" && ev.result?.body)
+              yield {type:"CUSTOM", name:"hitl_approval", value:{
+                title:"Approve before I send", draft: ev.result.body}};
+          }
+          yield ev;
+        }
+      }
+    }
+  } finally { clearInterval(timer); }
+}
+async function* agentRun(input, signal){
+  if (location.protocol.startsWith("http")){
+    let yielded = false;
+    try {
+      for await (const ev of backendRun(input, signal)){ yielded = true; yield ev; }
+      return;
+    } catch (e) {
+      if (yielded || signal.aborted) throw e;
+      /* backend unreachable -> local demo below */
+    }
+  }
+  yield* mockRun(input, signal);
+}
+
+/* ---------------- generative UI cards ----------------
+   Tool results are rendered as components, not dumped as
+   JSON — this is CopilotKit's "static generative UI" idea:
+   the agent picks the tool, the frontend owns the look.   */
+function cardHTML(ev){
+  if (ev.name === "hitl_approval"){
+    return `<div class="card hitl"><div class="ch"><span>✉️</span><b>${esc(ev.value.title)}</b><span class="tag">Approval needed</span></div>
+      <div class="draft">${esc(ev.value.draft)}</div>
+      <div class="hitlBtns"><button class="btn primary" data-approve>✓ Approve &amp; send</button>
+      <button class="btn" data-edit>✎ Edit draft</button><button class="btn" data-reject>✕ Reject</button></div>
+      <p class="hitlStatus" style="margin-top:10px;font-size:13.5px;color:var(--muted)">Nothing is sent until you approve.</p></div>`;
+  }
+  if (ev.toolCallName === "get_weather"){
+    const r = ev.result;
+    return `<div class="card"><div class="ch"><span>🌤</span><b>Weather · ${esc(r.city)}</b><span class="tag">Tool result</span></div>
+      <div class="wx"><div class="big">${r.tempC}°C</div><div><small>${esc(r.condition)}</small><small>Humidity ${r.humidity}% · Wind ${r.windKmh} km/h</small></div></div></div>`;
+  }
+  if (ev.toolCallName === "weekly_signups"){
+    const {labels, values} = ev.result, max = Math.max(...values);
+    return `<div class="card"><div class="ch"><span>📊</span><b>Weekly signups</b><span class="tag">Tool result</span></div>
+      <div class="bars">${values.map((v,i)=>`<div class="bar"><b>${v}</b><i style="height:${Math.round(v/max*78)}%"></i><span>${labels[i]}</span></div>`).join("")}</div></div>`;
+  }
+  return "";
+}
+
+/* ---------------- run loop: consume the event stream ---------------- */
+async function runAgent(userText){
+  const th = active(); if (!th || store.busy) return;
+  store.busy = true; store.abort = false;
+  setBusyUI(true);
+  const signal = {get aborted(){ return store.abort; }};
+
+  /* Placeholder agent message we mutate as events arrive. */
+  const wrap = $("#msgWrap");
+  wrap.querySelector(".hero")?.remove();
+  const el = document.createElement("div");
+  el.className = "msg agent";
+  el.innerHTML = `<div class="avatar" aria-hidden="true">S</div><div class="bubble">
+      <div class="steps"></div><div class="body"><div class="think"><span class="dots"><i></i><i></i><i></i></span> Thinking…</div></div>
+      <div class="cards"></div></div>`;
+  wrap.appendChild(el); scrollDown();
+  const stepsEl = el.querySelector(".steps"), bodyEl = el.querySelector(".body"), cardsEl = el.querySelector(".cards");
+  let text = "", cards = "", errored = null;
+
+  const input = {                       // RunAgentInput (AG-UI)
+    threadId: th.id, runId: uid(),
+    messages: th.msgs.map(m => ({id: m.id, role: m.role === "agent" ? "assistant" : "user", content: m.text})),
+    state: store.shared,
+    tools: [], context: [], forwardedProps: {},
+  };
+
+  try {
+    for await (const ev of agentRun(input, signal)){
+      logEvent(ev);
+      if (store.abort) break;
+      switch (ev.type){
+        case "STEP_STARTED": {
+          const s = document.createElement("div");
+          s.className = "step"; s.dataset.step = ev.stepName;
+          s.innerHTML = `<span class="spin"></span> ${esc(ev.stepName)}…`;
+          stepsEl.appendChild(s); break;
+        }
+        case "STEP_FINISHED": {
+          const s = stepsEl.querySelector(`[data-step="${CSS.escape(ev.stepName)}"]`);
+          if (s) s.innerHTML = `<span class="ok">✓</span> ${esc(ev.stepName)}`;
+          break;
+        }
+        case "TEXT_MESSAGE_CONTENT":
+          text += ev.delta;
+          bodyEl.innerHTML = md(text) + `<span class="caret"></span>`;
+          scrollDown(); break;
+        case "STATE_SNAPSHOT":
+          store.shared = ev.snapshot; renderState(); persistShared(); break;
+        case "STATE_DELTA":
+          applyDelta(ev.patch); break;
+        case "TOOL_CALL_RESULT": {
+          const html = cardHTML(ev);
+          if (html){ cards += html; cardsEl.innerHTML = cards; wireCards(cardsEl); scrollDown(); }
+          break;
+        }
+        case "CUSTOM": {
+          const html = cardHTML(ev);
+          if (html){ cards += html; cardsEl.innerHTML = cards; wireCards(cardsEl); scrollDown(); }
+          break;
+        }
+        case "RUN_ERROR": errored = ev; break;
+      }
+    }
+  } catch (err){ errored = {message: String(err)}; }
+
+  /* Finalise: persist the message so history survives reload. */
+  if (store.abort && !text) text = "*(Stopped)*";
+  if (errored){
+    cards += `<div class="card errCard"><div class="ch"><span>⚠️</span><b>Something went wrong</b><span class="tag">Run error</span></div>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:11px">${esc(errored.message)} Your message is safe — retry when ready.</p>
+      <button class="btn primary" data-retry="${esc(userText)}">↻ Retry</button></div>`;
+    if (!text) text = "I hit an error on that run.";
+  }
+  const msg = {id: uid(), role:"agent", text, html: md(text) + cards};
+  th.msgs.push(msg); th.ts = Date.now(); save();
+  el.replaceWith(msgEl(msg));
+  store.busy = false; setBusyUI(false); renderThreads(); scrollDown();
+  $("#input").focus();
+}
+function setBusyUI(busy){
+  $("#statusDot").classList.toggle("busy", busy);
+  $("#chatSub").textContent = busy ? "Agent is working…" : "Agent ready · shared state synced";
+  $("#stopBtn").style.display = busy ? "grid" : "none";
+  $("#sendBtn").style.display = busy ? "none" : "grid";
+}
+
+/* ---------------- sending ---------------- */
+function send(raw){
+  const text = (raw ?? $("#input").value).trim();
+  if (!text || store.busy) return;
+  let th = active(); if (!th){ newThread(); th = active(); }
+  const full = store.attachment ? `${text}\n\n[Attached: ${store.attachment.name}]\n${store.attachment.text.slice(0, 1500)}` : text;
+  const msg = {id: uid(), role:"user", text: full};
+  th.msgs.push(msg);
+  if (th.title === "New conversation") th.title = text.slice(0, 42);
+  th.ts = Date.now(); save();
+  $("#msgWrap").querySelector(".hero")?.remove();
+  $("#msgWrap").appendChild(msgEl(msg));
+  $("#input").value = ""; autoGrow(); clearAttachment();
+  renderThreads(); scrollDown();
+  runAgent(text);
+}
+function autoGrow(){
+  const ta = $("#input");
+  ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 170) + "px";
+  $("#sendBtn").disabled = !ta.value.trim();
+}
+function clearAttachment(){
+  store.attachment = null;
+  $("#attachBar").className = ""; $("#attachBar").innerHTML = "";
+}
+
+/* ---------------- drawers / modal ---------------- */
+function closeDrawers(){
+  $("#side").classList.remove("open"); $("#rail").classList.remove("open"); $("#scrim").classList.remove("show");
+}
+function openModal(html){
+  $("#modalBox").innerHTML = html; $("#overlay").classList.add("show");
+  $("#modalClose")?.addEventListener("click", closeModal);
+  $("#modalClose")?.focus();
+}
+function closeModal(){ $("#overlay").classList.remove("show"); $("#input").focus(); }
+
+/* ---------------- wiring ---------------- */
+$("#sendBtn").addEventListener("click", () => send());
+$("#stopBtn").addEventListener("click", () => { store.abort = true; toast("Stopping…"); });
+$("#input").addEventListener("input", autoGrow);
+$("#input").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
+});
+$("#newChat").addEventListener("click", () => { if (!store.busy) newThread(); });
+$("#search").addEventListener("input", renderThreads);
+$("#menuBtn").addEventListener("click", () => { $("#side").classList.add("open"); $("#scrim").classList.add("show"); });
+$("#railBtn").addEventListener("click", () => {
+  const rail = $("#rail");
+  if (innerWidth <= 1180){ rail.classList.toggle("open"); $("#scrim").classList.toggle("show", rail.classList.contains("open")); }
+  else rail.style.display = rail.style.display === "none" ? "" : "none";
+});
+$("#scrim").addEventListener("click", closeDrawers);
+$("#tabState").addEventListener("click", () => switchTab(true));
+$("#tabEvents").addEventListener("click", () => switchTab(false));
+function switchTab(state){
+  $("#tabState").classList.toggle("active", state);
+  $("#tabEvents").classList.toggle("active", !state);
+  $("#railState").hidden = !state; $("#railEvents").hidden = state;
+}
+$("#clearEvents").addEventListener("click", () => $("#eventLog").innerHTML = `<p class="empty">Log cleared.</p>`);
+$("#addTaskForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = $("#newTask").value.trim(); if (!v) return;
+  store.shared.tasks.push({id: uid(), title: v, note:"", done:false, by:"you"});
+  logEvent({type:"STATE_DELTA", source:"user", patch:[{op:"add", path:"/tasks/-", value:v}]});
+  $("#newTask").value = ""; renderState(); persistShared();
+});
+$("#attachBtn").addEventListener("click", () => $("#fileInput").click());
+$("#fileInput").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (f.size > 200_000){ toast("File too large for the demo (200 KB max)"); return; }
+  store.attachment = {name: f.name, text: await f.text()};
+  $("#attachBar").className = "show";
+  $("#attachBar").innerHTML = `<span class="att">📄 ${esc(f.name)} <button aria-label="Remove attachment" id="rmAtt">✕</button></span>`;
+  $("#rmAtt").addEventListener("click", clearAttachment);
+  toast("Attached — it will be sent with your next message");
+});
+$("#micBtn").addEventListener("click", () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ toast("Voice input isn't supported in this browser"); return; }
+  const rec = new SR(); rec.lang = "en-IN";
+  rec.onresult = e => { $("#input").value += e.results[0][0].transcript; autoGrow(); };
+  rec.onerror = () => toast("Couldn't hear that — try again");
+  rec.start(); toast("Listening… speak now");
+});
+$("#themeBtn").addEventListener("click", () => {
+  document.body.classList.toggle("light");
+  localStorage.setItem("sac.theme", document.body.classList.contains("light") ? "light" : "dark");
+});
+let fontStep = 0;
+$("#fontBtn").addEventListener("click", () => {
+  fontStep = (fontStep + 1) % 3;
+  document.documentElement.style.setProperty("--font", ["16px","17.5px","19px"][fontStep]);
+  toast("Text size: " + ["normal","large","extra large"][fontStep]);
+});
+$("#keysBtn").addEventListener("click", showShortcuts);
+function showShortcuts(){
+  openModal(`<h2 id="modalTitle">⌨ Keyboard shortcuts</h2>
+    ${[["Enter","Send message"],["Shift + Enter","New line"],["Ctrl / ⌘ + K","New chat"],["Ctrl / ⌘ + /","Focus message box"],["?","This shortcuts list"],["Esc","Close dialog / panels"]].map(r=>`<div class="row"><span>${r[1]}</span><span><kbd>${r[0]}</kbd></span></div>`).join("")}
+    <button class="btn primary" id="modalClose" style="margin-top:16px">Done</button>`);
+}
+$("#exportBtn").addEventListener("click", () => {
+  const th = active();
+  if (!th || !th.msgs.length){ toast("Nothing to export yet"); return; }
+  const mdText = `# ${th.title}\n\n` + th.msgs.map(m => `**${m.role === "agent" ? "Agent" : "You"}:**\n\n${m.text}\n`).join("\n---\n\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([mdText], {type:"text/markdown"}));
+  a.download = th.title.replace(/[^\w -]/g,"").slice(0,40) + ".md";
+  a.click(); URL.revokeObjectURL(a.href);
+  toast("Chat exported as Markdown");
+});
+$("#overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeModal(); });
+document.addEventListener("keydown", e => {
+  const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){ e.preventDefault(); if (!store.busy) newThread(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key === "/"){ e.preventDefault(); $("#input").focus(); }
+  else if (e.key === "?" && !typing) showShortcuts();
+  else if (e.key === "Escape"){ closeModal(); closeDrawers(); }
+});
+
+/* ---------------- boot ---------------- */
+if (localStorage.getItem("sac.theme") === "light") document.body.classList.add("light");
+if (location.protocol.startsWith("http"))
+  fetch("/health").then(r => r.json()).then(h => {
+    $("#modeHint").textContent = h.live
+      ? "Live agent · Pydantic AI · " + h.model
+      : "Python backend · demo model (add a BluesMinds key in .env to go live)";
+  }).catch(() => {});
+if (store.threads.length) openThread(store.threads[0].id); else newThread();
+autoGrow();
+</script>
+</body>
+</html>
